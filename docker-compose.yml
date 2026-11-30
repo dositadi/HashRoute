@@ -3,6 +3,7 @@ services:
     container_name: hashroute_app
     build:
       dockerfile: Dockerfile
+      target: dev
     env_file:
       - .env
     environment:

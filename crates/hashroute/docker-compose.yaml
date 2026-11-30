@@ -1,6 +1,9 @@
 services:
   app:
-    build: .
+    # build from the repo root so the workspace and migrations are in context
+    build:
+      context: ../..
+      dockerfile: crates/hashroute/Dockerfile
     environment:
       HOST: ${HOST}
       PORT: ${PORT}
