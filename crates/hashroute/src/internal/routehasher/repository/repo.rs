@@ -8,13 +8,14 @@ use crate::internal::routehasher::{
 };
 use sqlx::Result;
 use sqlx::postgres::PgDatabaseError;
-use tracing::info;
+use tracing::{error, info};
 
 type Constraint = &'static str;
 
 // Names Postgres generates for the constraints in the url_mapping migration.
 const STATUS_CONST: Constraint = "url_mapping_status_check";
 const UNIQUE_SHORT_CODE: Constraint = "url_mapping_short_code_key";
+const USER_FK: Constraint = "url_mapping_user_id_fkey";
 
 #[derive(Debug, Clone)]
 pub struct Repository {
@@ -58,8 +59,8 @@ impl TinyRepo for Repository {
                     info!(error = "TIMEOUT", "pool timed out while attempting to get mapped URL");
                     Err(URLDBError::Timeout)
                 }
-                _ => {
-                    info!(error = "INTERNAL", "something wrong happened while storing mapped url");
+                other => {
+                    error!(error = ?other, "something wrong happened while storing mapped url");
                     Err(URLDBError::Internal)
                 }
             },
@@ -95,8 +96,8 @@ impl TinyRepo for Repository {
                     info!(error = "TIMEOUT", "pool timed out while attempting to get mapped URL");
                     Err(URLDBError::Timeout)
                 }
-                _ => {
-                    info!(error = "INTERNAL", "something wrong happened while storing mapped url");
+                other => {
+                    error!(error = ?other, "something wrong happened while storing mapped url");
                     Err(URLDBError::Internal)
                 }
             },
@@ -127,8 +128,8 @@ impl TinyRepo for Repository {
                     info!(error = "TIMEOUT", "pool timed out while attempting to get mapped URL");
                     Err(URLDBError::Timeout)
                 }
-                _ => {
-                    info!(error = "INTERNAL", "something wrong happened while storing mapped url");
+                other => {
+                    error!(error = ?other, "something wrong happened while storing mapped url");
                     Err(URLDBError::Internal)
                 }
             },
@@ -157,8 +158,8 @@ impl TinyRepo for Repository {
                     info!(error = "TIMEOUT", "pool timed out while attempting to list mapped URL");
                     Err(URLDBError::Timeout)
                 }
-                _ => {
-                    info!(error = "INTERNAL", "something wrong happened while listing mapped url");
+                other => {
+                    error!(error = ?other, "something wrong happened while listing mapped url");
                     Err(URLDBError::Internal)
                 }
             },
@@ -184,6 +185,7 @@ impl TinyRepo for Repository {
                     let pg_err = db_err.downcast_ref::<PgDatabaseError>();
 
                     let Some(cons) = pg_err.constraint() else {
+                        error!(error = ?pg_err, "database error while storing mapped url");
                         return Err(URLDBError::Internal);
                     };
 
@@ -199,9 +201,14 @@ impl TinyRepo for Repository {
                             "mapped url short code exists already"
                         );
                         return Err(URLDBError::ShortCodeExists);
+                    } else if cons.eq(USER_FK) {
+                        // Valid token, but its user isn't in this database
+                        // (e.g. the database was reset after the token was issued).
+                        info!(user_id = ?input.user_id, "user in token does not exist");
+                        return Err(URLDBError::InvalidCredential("user not found".to_owned()));
                     }
 
-                    info!(error = "internal", "something wrong happened");
+                    error!(error = ?pg_err, "database error while storing mapped url");
 
                     Err(URLDBError::Internal)
                 }
@@ -213,8 +220,8 @@ impl TinyRepo for Repository {
                     info!(error = "TIMEOUT", "pool timed out while attempting to store mapped URL");
                     Err(URLDBError::Timeout)
                 }
-                _ => {
-                    info!(error = "INTERNAL", "something wrong happened while storing mapped url");
+                other => {
+                    error!(error = ?other, "something wrong happened while storing mapped url");
                     Err(URLDBError::Internal)
                 }
             },
