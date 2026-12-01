@@ -1,10 +1,10 @@
-use std::{ time::Duration };
+use std::time::Duration;
 
-use sqlx::{ Connection, Executor, Result, migrate, postgres::PgPoolOptions };
+use sqlx::{Connection, Executor, Result, migrate, postgres::PgPoolOptions};
 use tracing::info;
 
 use crate::internal::config::{
-    app_config::{ AppConfig, RetryConfig },
+    app_config::{AppConfig, RetryConfig},
     database_cfg::DatabaseCfg,
     jwt_config::JWTConfig,
 };
@@ -49,7 +49,7 @@ impl Postgres {
             .max_connections(cfg.max_conn.into())
             .acquire_timeout(Duration::from_secs(cfg.acquire_timeout))
             .idle_timeout(Duration::from_secs(cfg.idle_timeout))
-            .before_acquire(|conn, meta|
+            .before_acquire(|conn, meta| {
                 Box::pin(async move {
                     if meta.idle_for.as_secs() > 60 {
                         conn.ping().await?;
@@ -59,22 +59,24 @@ impl Postgres {
 
                     Ok(true)
                 })
-            )
-            .after_release(|conn, meta|
+            })
+            .after_release(|conn, meta| {
                 Box::pin(async move {
                     // Check that connection exceeds 6hours
                     if meta.age.as_secs() < 6 * 60 * 60 {
                         return Ok(true);
                     }
 
-                    let total_memory_usage: i16 = sqlx
-                        ::query_scalar("select sum(used_bytes) from pg_backend_memory_contexts")
-                        .fetch_one(conn).await?;
+                    let total_memory_usage: i16 = sqlx::query_scalar(
+                        "select sum(used_bytes) from pg_backend_memory_contexts",
+                    )
+                    .fetch_one(conn)
+                    .await?;
 
                     Ok(total_memory_usage <= 1 << 28)
                 })
-            )
-            .after_connect(|conn, _met|
+            })
+            .after_connect(|conn, _met| {
                 Box::pin(async move {
                     conn.execute("SET application_name = 'hash_route';").await?;
 
@@ -82,13 +84,14 @@ impl Postgres {
 
                     Ok(())
                 })
-            );
+            });
 
         //println!("{}", cfg.to_dsn());
 
-        let pool = options
-            .connect(cfg.to_dsn().as_str()).await
-            .expect("failed to create database pool");
+        info!(dsn = &cfg.to_dsn());
+
+        let pool =
+            options.connect(cfg.to_dsn().as_str()).await.expect("failed to create database pool");
 
         info!("Postgres pool created succefully!");
 
