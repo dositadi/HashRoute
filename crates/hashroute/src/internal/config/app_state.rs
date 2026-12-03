@@ -88,7 +88,7 @@ impl Postgres {
 
         //println!("{}", cfg.to_dsn());
 
-        info!(host = %cfg.host, port = cfg.port, db = %cfg.db, "connecting to postgres");
+        info!("connecting to postgres");
 
         let pool =
             options.connect(cfg.to_dsn().as_str()).await.expect("failed to create database pool");

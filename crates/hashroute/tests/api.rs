@@ -31,12 +31,7 @@ fn config() -> AppConfig {
             public_base_url: "https://ho.st/".into(),
         },
         database: DatabaseCfg {
-            scheme: "postgres".into(),
-            password: "x".into(),
-            user: "x".into(),
-            db: "x".into(),
-            host: "127.0.0.1".into(),
-            port: 1,
+            db_conn_string: "postgres://x:x@127.0.0.1:1/x".into(),
             max_conn: 1,
             acquire_timeout: 1,
             idle_timeout: 1,

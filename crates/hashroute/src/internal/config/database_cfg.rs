@@ -2,18 +2,8 @@ use envconfig::Envconfig;
 
 #[derive(Clone, Debug, Envconfig)]
 pub struct DatabaseCfg {
-    #[envconfig(from = "PG_SCHEME", default = "postgres")]
-    pub scheme: String,
-    #[envconfig(from = "PG_PASSWORD")]
-    pub password: String,
-    #[envconfig(from = "PG_USER", default = "divine")]
-    pub user: String,
-    #[envconfig(from = "PG_DB", default = "hash_db")]
-    pub db: String,
-    #[envconfig(from = "PG_HOST", default = "localhost")]
-    pub host: String,
-    #[envconfig(from = "PG_PORT", default = "5431")]
-    pub port: u16,
+    #[envconfig(from = "PG_CONN_STRING")]
+    pub db_conn_string: String,
     #[envconfig(from = "PG_MAX_CONN", default = "10")]
     pub max_conn: u16,
     #[envconfig(from = "PG_ACQUIRE_TIMEOUT", default = "3")]
@@ -28,14 +18,6 @@ impl DatabaseCfg {
     }
 
     pub fn to_dsn(&self) -> String {
-        format!(
-            "{}://{}:{}@{}:{}/{}",
-            self.scheme,
-            self.user,
-            self.password,
-            self.host,
-            self.port,
-            self.db
-        )
+        self.db_conn_string.clone()
     }
 }
